@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BRVA — Business Rules Validator Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F7F6F2;--navy:#101B26;--navy2:#1B2C3D;--card:#fff;--green:#1B4D3E;
+  --green-soft:#E4EEE9;--amber:#B54708;--amber-soft:#FBEBDF;--ink:#0F1B2D;
+  --slate:#5B6B7A;--slate-soft:#EEF0F1;--border:#DEDACF;--red:#8A2E2E;--red-soft:#F2E4E4;
+  --shadow:0 8px 24px rgba(15,27,45,.06);
+}
+*{box-sizing:border-box} body{margin:0;background:var(--paper);color:var(--ink);font-family:"IBM Plex Sans",sans-serif;font-size:14px}
+button,input,select,textarea{font:inherit} button{cursor:pointer}
+.app{display:flex;min-height:100vh}.sidebar{width:252px;background:var(--navy);color:#AEBBC6;position:fixed;inset:0 auto 0 0;z-index:30;display:flex;flex-direction:column;transition:.22s;width:252px}
+.sidebar.collapsed{width:76px}.sidebar.collapsed .brand-text,.sidebar.collapsed .nav-label,.sidebar.collapsed .nav-group,.sidebar.collapsed .system-label,.sidebar.collapsed .user-meta{display:none}
+.brand{height:72px;padding:0 18px;border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:12px;color:white}
+.brand-mark{width:34px;height:34px;border:1px solid #789183;border-radius:50%;display:grid;place-items:center;color:#DDE8E2;font-family:"IBM Plex Mono";font-size:12px}
+.brand-text strong{display:block;font-family:"Source Serif 4";font-size:18px}.brand-text span{font:10px "IBM Plex Mono";color:#8797A5;letter-spacing:.1em}
+.tr-strip{height:132px;padding:14px 14px;background:#fff;border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.tr-strip .tr-mark{height:100%;width:auto;max-width:100%;object-fit:contain;flex-shrink:0}
+.tr-badge{display:flex;align-items:center;padding:0}
+.tr-badge .tr-mark{height:56px;width:auto;object-fit:contain;flex-shrink:0}
+.nav{padding:16px 10px;flex:1}.nav-group{font:10px "IBM Plex Mono";letter-spacing:.12em;color:#73818D;padding:12px 10px 7px;text-transform:uppercase}
+.nav-item{height:42px;display:flex;align-items:center;gap:12px;padding:0 11px;border-left:3px solid transparent;border-radius:0 4px 4px 0;color:#AEBBC6;background:none;width:100%;text-align:left}
+.nav-item:hover,.nav-item.active{background:var(--navy2);color:#fff}.nav-item.active{border-left-color:var(--green)}
+.nav-icon{width:20px;text-align:center;font-size:15px}.nav-label{white-space:nowrap}
+.system{padding:10px;border-top:1px solid rgba(255,255,255,.08)}.system-menu{display:none;padding:4px 0 8px}.system.open .system-menu{display:block}
+.system button{color:#AEBBC6}.system-menu .nav-item{font-size:13px;height:36px}
+.user-mini{padding:14px;border-top:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:10px}.avatar{width:30px;height:30px;border-radius:50%;background:#D9E2DC;color:var(--green);display:grid;place-items:center;font-weight:700}.user-meta{font-size:12px}.user-meta small{display:block;color:#73818D;font:10px "IBM Plex Mono"}
+.main{margin-left:252px;min-width:0;flex:1;transition:.22s}.sidebar.collapsed~.main{margin-left:76px}
+.header{height:72px;background:#fff;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:0 28px}
+.header-left{display:flex;align-items:center;gap:16px}.hamb{border:0;background:none;font-size:20px;color:var(--slate)}.header-title{font:600 20px "Source Serif 4"}.header-title span{color:var(--slate);font:11px "IBM Plex Mono";margin-left:8px}
+.header-actions{display:flex;align-items:center;gap:10px}.header-btn{border:1px solid var(--border);background:#fff;padding:8px 11px;border-radius:4px;color:var(--slate)}.agent{display:flex;align-items:center;gap:7px;border:1px solid #CBD8D1;background:var(--green-soft);color:var(--green);padding:7px 10px;border-radius:4px;font:11px "IBM Plex Mono";text-transform:uppercase}.dot{width:7px;height:7px;background:var(--green);border-radius:50%;animation:pulse 2s infinite}@keyframes pulse{50%{opacity:.35}}
+.content{padding:28px;max-width:1600px;margin:auto}.page-head{display:flex;justify-content:space-between;align-items:end;margin-bottom:22px}.crumb{font:11px "IBM Plex Mono";color:var(--slate);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}.page-title{font:600 26px "Source Serif 4";margin:0}.page-sub{color:var(--slate);margin-top:5px}
+.primary{background:var(--green);color:white;border:1px solid var(--green);border-radius:4px;padding:10px 14px}.secondary{background:#fff;color:var(--ink);border:1px solid var(--border);border-radius:4px;padding:10px 14px}.danger{background:var(--red);color:#fff;border:0;border-radius:4px;padding:10px 14px}.amber-btn{background:var(--amber);color:#fff;border:0;border-radius:4px;padding:10px 14px}
+.screen{display:none}.screen.active{display:block}.grid{display:grid;gap:16px}.kpis{grid-template-columns:repeat(4,1fr)}.card{background:#fff;border:1px solid var(--border);border-radius:5px;box-shadow:var(--shadow)}.card-pad{padding:18px}.kpi{padding:17px;border-left:4px solid var(--slate)}.kpi.green{border-left-color:var(--green)}.kpi.amber{border-left-color:var(--amber)}.kpi.red{border-left-color:var(--red)}.label{font:10px "IBM Plex Mono";letter-spacing:.09em;text-transform:uppercase;color:var(--slate)}.big{font:28px "Source Serif 4";font-weight:600;margin-top:6px}.muted{color:var(--slate)}.section-title{font:600 18px "Source Serif 4";margin:0}.card-title{font:600 16px "Source Serif 4";margin:0}.small{font-size:12px}
+.pipeline{grid-template-columns:repeat(5,1fr);margin:16px 0}.stage{padding:14px 16px;border-top:3px solid var(--border);position:relative}.stage.done{border-top-color:var(--green)}.stage.pending{border-top-color:var(--amber)}.stage strong{font-family:"Source Serif 4";font-size:16px}.stage .count{display:block;font:12px "IBM Plex Mono";margin-top:6px;color:var(--slate)}
+.two{grid-template-columns:1.5fr 1fr}.three{grid-template-columns:1fr 1.25fr 1fr}.activity{list-style:none;margin:0;padding:0}.activity li{padding:12px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:10px}.activity li:last-child{border-bottom:0}.mono{font-family:"IBM Plex Mono"}.chip{display:inline-flex;align-items:center;padding:4px 7px;border-radius:3px;font:10px "IBM Plex Mono";text-transform:uppercase;letter-spacing:.05em}.chip.green{background:var(--green-soft);color:var(--green)}.chip.amber{background:var(--amber-soft);color:var(--amber)}.chip.red{background:var(--red-soft);color:var(--red)}.chip.slate{background:var(--slate-soft);color:var(--slate)}
+table{width:100%;border-collapse:collapse}th{text-align:left;padding:10px 12px;background:#F8F8F5;border-bottom:1px solid var(--border);font:10px "IBM Plex Mono";text-transform:uppercase;letter-spacing:.07em;color:var(--slate)}td{padding:11px 12px;border-bottom:1px solid var(--border);vertical-align:top}tr.expandable{cursor:pointer}tr.expandable:hover{background:#FCFCFA}.subrow{display:none;background:#FAF9F5}.subrow.open{display:table-row}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.toolbar input,.toolbar select,.search{border:1px solid var(--border);background:#fff;border-radius:4px;padding:9px 10px;color:var(--ink)}.toolbar input{min-width:220px}
+.ingest-layout{display:grid;grid-template-columns:1fr 360px;gap:16px}.drawer{position:relative}.drawer.hidden{display:none}.drawer-body{padding:18px;position:sticky;top:92px}.meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}.meta-grid div{padding-bottom:9px;border-bottom:1px solid var(--border)}.meta-grid span{display:block;font:10px "IBM Plex Mono";color:var(--slate);text-transform:uppercase}.meta-grid b{display:block;margin-top:3px}
+.version{border-top:1px solid var(--border);padding:12px 0}.version-head{display:flex;justify-content:space-between}.shimmer{height:8px;background:linear-gradient(90deg,#eee 25%,#fafafa 50%,#eee 75%);background-size:200% 100%;animation:shim 1.4s infinite}@keyframes shim{to{background-position:-200% 0}}
+.delta-summary{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.diff{font-family:"IBM Plex Mono";font-size:12px;line-height:1.8;background:#fff;padding:16px;border:1px solid var(--border);min-height:310px}.add{background:#E4EEE9}.remove{background:#F2E4E4;text-decoration:line-through}.modify{background:#FBEBDF}.gate{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;border:2px solid var(--amber);color:var(--amber);font-size:11px;font-weight:700}.gate.approved{background:var(--green);border-color:var(--green);color:white}.gate-wrap{display:flex;align-items:center;gap:8px}
+.workbench{display:grid;grid-template-columns:27% 43% 30%;min-height:650px}.pane{background:#fff;border:1px solid var(--border);min-width:0}.pane+.pane{border-left:0}.pane-head{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}.pane-body{padding:16px}.source-text{font-family:"Source Serif 4";font-size:16px;line-height:1.65}.highlight{background:#F6DFC8;padding:1px 3px}.editor{width:100%;min-height:190px;border:1px solid #C9D1D4;border-radius:4px;padding:14px;font:13px/1.65 "IBM Plex Mono";color:var(--ink);resize:vertical}.code{background:#111C25;color:#E8EFEA;border-radius:4px;padding:16px;font:12px/1.65 "IBM Plex Mono";white-space:pre-wrap}.code .kw{color:#D8B27C}.trace{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:10px}.trace span{font:11px "IBM Plex Mono";background:var(--slate-soft);padding:5px 7px}.actions{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}.timeline{display:flex;gap:0;overflow:auto;padding:15px 0}.tl{min-width:160px;border-top:2px solid var(--border);padding:9px 10px}.tl.active{border-top-color:var(--green)}.tl b{display:block;font-family:"Source Serif 4"}.bypass{padding:14px;margin-top:14px;border:1px dashed #BDAA8B;background:repeating-linear-gradient(-45deg,#FBF7EF,#FBF7EF 7px,#F7F0E4 7px,#F7F0E4 14px)}.toggle{width:40px;height:22px;background:#C8CED1;border-radius:20px;border:0;padding:2px;display:inline-flex}.toggle span{width:18px;height:18px;background:#fff;border-radius:50%;transition:.2s}.toggle.on{background:var(--green)}.toggle.on span{transform:translateX(18px)}
+.test-list{max-height:460px;overflow:auto}.scenario{padding:11px 0;border-bottom:1px solid var(--border)}.scenario:last-child{border:0}.test-summary{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.progress{height:9px;background:#E4E7EA;border-radius:8px;overflow:hidden}.progress>div{height:100%;background:var(--green);width:94%}
+.approval{border:1px solid #BFD0C7;background:#FBFDFC;padding:15px;margin-top:16px}.approval-head{display:flex;align-items:center;gap:10px}.approval h3{font:600 17px "Source Serif 4";margin:0}
+.xml{background:#111C25;color:#E8EFEA;padding:16px;border-radius:4px;font:12px/1.7 "IBM Plex Mono";white-space:pre-wrap;min-height:320px}.xml .tag{color:#B9D4C5}
+.flow-callouts{position:fixed;inset:72px 0 0 252px;background:rgba(16,27,38,.45);z-index:50;pointer-events:none}.flow-box{position:absolute;background:#fff;border:1px solid var(--green);box-shadow:0 14px 35px rgba(0,0,0,.18);padding:14px;width:240px;pointer-events:auto}.flow-box h4{font:600 16px "Source Serif 4";margin:0 0 5px}.flow-box p{margin:0;color:var(--slate);font-size:12px}.flow-box:nth-child(1){left:4%;top:5%}.flow-box:nth-child(2){left:25%;top:18%}.flow-box:nth-child(3){left:47%;top:7%}.flow-box:nth-child(4){left:66%;top:25%}.flow-box:nth-child(5){left:45%;top:52%}.flow-box:nth-child(6){left:18%;top:64%}.flow-box button{margin-top:8px}
+.modal-backdrop{position:fixed;inset:0;background:rgba(15,27,45,.48);z-index:100;display:none;align-items:center;justify-content:center}.modal-backdrop.open{display:flex}.modal{width:min(540px,calc(100% - 32px));background:#fff;border:1px solid var(--border);box-shadow:0 20px 50px rgba(0,0,0,.2);padding:22px}.modal h2{font:600 22px "Source Serif 4";margin:0}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+.toast{position:fixed;right:24px;bottom:24px;background:var(--navy);color:#fff;padding:12px 16px;border-left:3px solid var(--green);display:none;z-index:120}.toast.show{display:block}
+.donut{width:170px;height:170px;border-radius:50%;background:conic-gradient(var(--green) 0 34%,var(--amber) 34% 53%,var(--red) 53% 66%,#9AA5AD 66% 100%);position:relative;margin:auto}.donut:after{content:"";position:absolute;inset:32px;background:#fff;border-radius:50%}.legend{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.legend span{font-size:12px}.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+
+/* BRVA visual refinement: lighter surfaces, fewer decorative borders */
+.workbench-header-actions{display:flex;align-items:center;gap:12px}.bypass-top{background:repeating-linear-gradient(-45deg,#FBF7EF,#FBF7EF 7px,#F7F0E4 7px,#F7F0E4 14px);color:var(--amber);border:1px dashed #BDAA8B}.selected-rule-strip{display:flex;align-items:center;gap:10px;padding:8px 2px 12px}.selected-rule-strip strong{font:600 15px 'IBM Plex Mono';}.queue-count{margin-left:auto}.card{border:0;box-shadow:0 3px 14px rgba(15,27,45,.045)}.kpi{border-left:4px solid var(--slate)!important;border-radius:0}.stage{border-top:2px solid var(--border)}.workbench .pane{border:0;border-right:1px solid #E7E4DC;border-radius:0}.workbench .pane:last-child{border-right:0}.pane-head{border-bottom:1px solid #E7E4DC}.rule-queue{border:0;border-radius:0;padding-left:0;padding-right:0;box-shadow:none}.rule-tab{border:0;border-radius:3px}.rule-tab:hover,.rule-tab.active{border:0;border-left:3px solid var(--green);padding-left:8px}.meta-grid div{border-bottom:0}.diff{border:0}.approval{border:0;border-left:3px solid #BFD0C7}.manual-step{border:0;border-top:2px solid var(--border)}.manual-step.active{border-top-color:var(--amber)}.bypass{border:1px dashed #BDAA8B}.timeline-card{box-shadow:none;background:transparent;padding-left:0;padding-right:0}.modal{border:0}.flow-box{border:0;border-left:3px solid var(--green)}
+@media(max-width:1200px){.kpis{grid-template-columns:repeat(2,1fr)}.workbench{grid-template-columns:1fr}.pane+.pane{border-left:1px solid var(--border);border-top:0}.ingest-layout{grid-template-columns:1fr}.drawer-body{position:static}.three{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}
+@media(max-width:800px){.sidebar{width:76px}.brand-text,.nav-label,.nav-group,.system-label,.user-meta{display:none}.main{margin-left:76px}.header{padding:0 14px}.header-title span{display:none}.header-actions .header-btn{display:none}.content{padding:16px}.kpis,.pipeline,.three{grid-template-columns:1fr}.page-head{align-items:flex-start;gap:12px;flex-direction:column}.two{grid-template-columns:1fr}.flow-callouts{left:76px}.table-wrap{overflow:auto}.table-wrap table{min-width:850px}}
+.rule-queue{display:flex;gap:7px;overflow:auto;padding:10px 12px;background:#fff;border:1px solid var(--border);border-radius:5px;margin-bottom:12px}.rule-tab{min-width:170px;padding:9px 11px;border:1px solid var(--border);background:#FAFAF7;border-radius:4px;text-align:left}.rule-tab:hover,.rule-tab.active{border-color:var(--green);background:var(--green-soft)}.rule-tab strong{display:block;font:12px "IBM Plex Mono"}.rule-tab span{display:block;font-size:11px;color:var(--slate);margin-top:3px}.manual-banner{border:1px dashed #BDAA8B;background:repeating-linear-gradient(-45deg,#FBF7EF,#FBF7EF 8px,#F7F0E4 8px,#F7F0E4 16px);padding:16px;display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.manual-flow{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:16px 0}.manual-step{background:#fff;border:1px solid var(--border);padding:12px;border-top:3px solid var(--border)}.manual-step.active{border-top-color:var(--amber)}.manual-step strong{font-family:"Source Serif 4";display:block}.manual-step span{font:10px "IBM Plex Mono";color:var(--slate)}@media(max-width:800px){.manual-flow{grid-template-columns:1fr 1fr}.manual-banner{flex-direction:column;align-items:flex-start}}</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="tr-strip" title="Thomson Reuters"><img class="tr-mark" src="Thomson-Reuters-Logo.png" alt="Thomson Reuters"></div>
+  <div class="brand"><div class="brand-mark">BR</div><div class="brand-text"><strong>BRVA</strong><span>RULE VALIDATOR AGENT</span></div></div>
+  <nav class="nav">
+    <div class="nav-group">Analyst Workflow</div>
+    <button class="nav-item active" data-screen="dashboard"><span class="nav-icon">⌂</span><span class="nav-label">Dashboard</span></button>
+    <button class="nav-item" data-screen="ingestion"><span class="nav-icon">▱</span><span class="nav-label">SharePoint Ingestion</span></button>
+    <button class="nav-item" data-screen="delta"><span class="nav-icon">⌕</span><span class="nav-label">Delta Analysis</span></button>
+    <button class="nav-item" data-screen="authoring"><span class="nav-icon">✎</span><span class="nav-label">Rule Authoring Workbench</span></button>
+    <button class="nav-item" data-screen="testing"><span class="nav-icon">◇</span><span class="nav-label">Test Rules</span></button>
+    <button class="nav-item" data-screen="publish"><span class="nav-icon">↗</span><span class="nav-label">Publish to GoSystems</span></button>
+    <button class="nav-item" data-screen="audit"><span class="nav-icon">≡</span><span class="nav-label">Audit Log</span></button>
+  </nav>
+  <div class="system" id="systemMenu">
+    <button class="nav-item" id="systemToggle"><span class="nav-icon">⚙</span><span class="nav-label system-label">System</span></button>
+    <div class="system-menu">
+      <button class="nav-item" data-screen="architecture"><span class="nav-icon">◈</span><span class="nav-label">System Architecture</span></button>
+      <button class="nav-item" data-screen="telemetry"><span class="nav-icon">⌁</span><span class="nav-label">Agent Health & Telemetry</span></button>
+      <button class="nav-item" data-screen="configuration"><span class="nav-icon">⚙</span><span class="nav-label">Configuration</span></button>
+    </div>
+  </div>
+  <div class="user-mini"><div class="avatar">NS</div><div class="user-meta">Neha Sharma<small>Tax Analyst</small></div></div>
+</aside>
+
+<main class="main">
+<header class="header">
+  <div class="header-left"><button class="hamb" id="collapse">☰</button><div class="header-title">BRVA — Business Rules Validator Agent <span>v2.4.1</span></div></div>
+  <div class="header-actions">
+    <div class="tr-badge" title="Thomson Reuters"><img class="tr-mark" src="Thomson-Reuters-Logo.png" alt="Thomson Reuters"></div>
+    <button class="header-btn">⌕ Search</button><button class="header-btn">♧ 3</button><button class="header-btn" id="flowGuide">Flow Guide</button>
+    <div class="avatar">NS</div>
+  </div>
+</header>
+
+<div class="content">
+<section class="screen active" id="dashboard">
+  <div class="page-head"><div><div class="crumb">Home / Dashboard</div><h1 class="page-title">Pipeline Overview</h1><div class="page-sub">A business view of rule intake, change analysis, validation and publication.</div></div><button class="primary" onclick="toast('Dashboard refreshed from current pipeline state')">Refresh Pipeline</button></div>
+  <div class="grid kpis">
+    <div class="card kpi green"><div class="label">Total Rules Processed</div><div class="big">248</div><div class="muted small">Across 11 jurisdictions</div></div>
+    <div class="card kpi amber"><div class="label">Pending Analyst Review</div><div class="big">14</div><div class="muted small">Human gate required</div></div>
+    <div class="card kpi green"><div class="label">Published to GoSystems</div><div class="big">201</div><div class="muted small">Validated & approved</div></div>
+    <div class="card kpi red"><div class="label">Blocked Rules</div><div class="big">5</div><div class="muted small">Require resolution</div></div>
+  </div>
+  <div class="grid pipeline">
+    <div class="card stage done"><strong>Ingestion</strong><span class="count">12 files · Complete</span></div><div class="card stage pending"><strong>Delta</strong><span class="count">7 changes · Review</span></div><div class="card stage pending"><strong>Authoring</strong><span class="count">14 rules · Review</span></div><div class="card stage pending"><strong>Testing</strong><span class="count">84 scenarios · Active</span></div><div class="card stage done"><strong>Published</strong><span class="count">201 rules · Complete</span></div>
+  </div>
+  <div class="grid two">
+    <div class="card card-pad"><div class="page-head" style="margin-bottom:8px"><h2 class="section-title">Recent Activity</h2><span class="chip slate">LIVE FEED</span></div><ul class="activity">
+      <li><div><b class="mono">FL-2025-014</b> added<br><span class="muted small">Source clause classified and queued for authoring</span></div><span class="chip green">Added</span></li>
+      <li><div><b class="mono">CA-2025-022</b> modified<br><span class="muted small">Tax rate threshold changed</span></div><span class="chip amber">Modified</span></li>
+      <li><div><b class="mono">TX-2025-009</b> blocked<br><span class="muted small">Schema mapping requires analyst review</span></div><span class="chip red">Blocked</span></li>
+      <li><div><b class="mono">NY-2025-031</b> published<br><span class="muted small">Payload delivered to GoSystems</span></div><span class="chip green">Published</span></li>
+    </ul></div>
+    <div class="card card-pad"><h2 class="section-title">Rule Status Distribution</h2><div style="padding:16px 0"><div class="donut"></div><div class="legend"><span><i style="background:#1B4D3E"></i>Added · 34%</span><span><i style="background:#B54708"></i>Modified · 19%</span><span><i style="background:#8A2E2E"></i>Removed · 13%</span><span><i style="background:#9AA5AD"></i>Unchanged · 34%</span></div></div></div>
+  </div>
+  <div class="card card-pad" style="margin-top:16px"><div class="page-head" style="margin-bottom:8px"><h2 class="section-title">Jurisdiction Coverage</h2><span class="chip green">5 of 5 shown</span></div><div class="table-wrap"><table><thead><tr><th>State</th><th>Rules</th><th>Status</th></tr></thead><tbody><tr><td>Florida</td><td>42</td><td><span class="chip green">Complete</span></td></tr><tr><td>California</td><td>38</td><td><span class="chip green">Complete</span></td></tr><tr><td>Texas</td><td>31</td><td><span class="chip amber">In Progress</span></td></tr><tr><td>New York</td><td>29</td><td><span class="chip green">Complete</span></td></tr><tr><td>Illinois</td><td>22</td><td><span class="chip red">Blocked</span></td></tr></tbody></table></div></div>
+</section>
+
+<section class="screen" id="ingestion">
+  <div class="page-head"><div><div class="crumb">Analyst Workflow / Ingestion</div><h1 class="page-title">SharePoint Ingestion</h1><div class="page-sub">Review source files before they enter change analysis.</div></div><button class="primary" onclick="toast('SharePoint source refreshed')">↻ Refresh from SharePoint</button></div>
+  <div class="ingest-layout">
+    <div class="card card-pad"><div class="toolbar"><input placeholder="Search files…" id="fileSearch"><select><option>All Jurisdictions</option><option>Florida</option><option>California</option><option>Texas</option></select><select><option>All Formats</option><option>PDF</option><option>DOCX</option><option>XLSX</option></select></div>
+      <div class="table-wrap"><table id="fileTable"><thead><tr><th>File Name</th><th>Jurisdiction</th><th>Format</th><th>Date Uploaded</th><th>Version</th><th>Status</th></tr></thead><tbody>
+      <tr class="expandable file-row" data-file="Florida_Tax_Rules_2025.pdf"><td class="mono">Florida_Tax_Rules_2025.pdf</td><td>Florida</td><td>PDF</td><td>28 Aug 2026</td><td>v5</td><td><span class="chip green">Classified</span></td></tr>
+      <tr class="expandable file-row" data-file="California_Filing_Updates.docx"><td class="mono">California_Filing_Updates.docx</td><td>California</td><td>DOCX</td><td>28 Aug 2026</td><td>v3</td><td><span class="chip amber">Updated</span></td></tr>
+      <tr class="expandable file-row" data-file="Texas_Income_Tax.xlsx"><td class="mono">Texas_Income_Tax.xlsx</td><td>Texas</td><td>XLSX</td><td>27 Aug 2026</td><td>v8</td><td><span class="chip slate">Processing</span></td></tr>
+      <tr class="expandable file-row" data-file="NY_IT201_Rules.pdf"><td class="mono">NY_IT201_Rules.pdf</td><td>New York</td><td>PDF</td><td>27 Aug 2026</td><td>v4</td><td><span class="chip green">New</span></td></tr>
+      <tr class="expandable file-row" data-file="Illinois_Exemptions.pdf"><td class="mono">Illinois_Exemptions.pdf</td><td>Illinois</td><td>PDF</td><td>26 Aug 2026</td><td>v2</td><td><span class="chip slate">Non-Actionable</span></td></tr>
+      </tbody></table></div>
+      <div style="margin-top:15px"><div class="label">Processing Queue</div><div class="shimmer" style="margin-top:7px"></div></div>
+    </div>
+    <aside class="card drawer" id="fileDrawer"><div class="drawer-body"><div class="label">Selected Source</div><h2 class="card-title" id="drawerFile">Florida_Tax_Rules_2025.pdf</h2><div class="meta-grid"><div><span>Source</span><b>SharePoint / Tax / FL</b></div><div><span>Version</span><b class="mono">v5</b></div><div><span>Upload Date</span><b>28 Aug 2026</b></div><div><span>Jurisdiction</span><b>Florida</b></div><div><span>File Type</span><b>PDF</b></div><div><span>Processing</span><b><span class="chip green">Classified</span></b></div></div><button class="primary" style="width:100%" onclick="go('delta')">Send to Delta Analysis →</button><div style="margin-top:22px"><div class="label">Version History</div><div class="version"><div class="version-head"><b class="mono">Version 5</b><span class="chip green">Current</span></div><span class="small muted">28 Aug · N. Sharma · threshold update</span></div><div class="version"><b class="mono">Version 4</b><br><span class="small muted">16 Jul · J. Patel · filing status mapping</span></div><div class="version"><b class="mono">Version 3</b><br><span class="small muted">02 Jun · R. Singh · annual refresh</span></div></div></div></aside>
+  </div>
+</section>
+
+<section class="screen" id="delta">
+  <div class="page-head"><div><div class="crumb">Analyst Workflow / Delta Analysis</div><h1 class="page-title">Delta Analysis</h1><div class="page-sub">Confirm which source changes should become candidate rules.</div></div><div class="gate-wrap"><span class="gate">✓</span><span><b>Human Gate</b><br><span class="muted small">7 changes awaiting decision</span></span></div></div>
+  <div class="delta-summary"><span class="chip green">Added · 4</span><span class="chip amber">Modified · 2</span><span class="chip red">Removed · 1</span><span class="chip slate">Unchanged · 18</span></div>
+  <div class="grid two">
+    <div class="card"><div class="page-head" style="padding:14px 16px;margin:0"><h2 class="card-title">Current Version · v5</h2><span class="mono small">28 AUG 2026</span></div><div class="diff"><div>Section 4.2 — Filing Status</div><div class="add">+ If taxable income exceeds $50,000 for a Single filer, apply the applicable state tax rate.</div><div>+ Filing status must be evaluated before threshold calculation.</div><div class="modify">~ Threshold changed from $45,000 to $50,000.</div></div></div>
+    <div class="card"><div class="page-head" style="padding:14px 16px;margin:0"><h2 class="card-title">Previous Version · v4</h2><span class="mono small">16 JUL 2026</span></div><div class="diff"><div>Section 4.2 — Filing Status</div><div class="remove">- If taxable income exceeds $45,000 for a Single filer, apply the applicable state tax rate.</div><div>Filing status is captured in the return metadata.</div><div>Threshold: $45,000</div></div></div>
+  </div>
+  <div class="card card-pad" style="margin-top:16px"><h2 class="section-title">Delta Report</h2><div class="table-wrap"><table><thead><tr><th>Rule ID</th><th>Description</th><th>Change</th><th>Form</th><th>Schema Element</th><th>XPath</th><th>Impact</th><th>Decision</th></tr></thead><tbody>
+  <tr><td class="mono">FL-2025-014</td><td>Single filer threshold</td><td><span class="chip amber">Modified</span></td><td>F-1120</td><td class="mono">TaxableIncome</td><td class="mono">/Return/State/FL/F1120/Line14</td><td>High</td><td><button class="primary" onclick="toast('FL-2025-014 confirmed for authoring')">Confirm</button> <button class="secondary" onclick="toast('Marked non-actionable')">Non-Actionable</button></td></tr>
+  <tr><td class="mono">FL-2025-015</td><td>Married filing threshold</td><td><span class="chip green">Added</span></td><td>F-1120</td><td class="mono">FilingStatus</td><td class="mono">/Return/State/FL/F1120/Status</td><td>Medium</td><td><button class="primary" onclick="toast('FL-2025-015 confirmed for authoring')">Confirm</button> <button class="secondary" onclick="toast('Marked non-actionable')">Non-Actionable</button></td></tr>
+  </tbody></table></div><div class="small mono muted" style="margin-top:12px">PROVENANCE · Florida_Tax_Rules_2025.pdf • Page 14 • v5</div></div>
+</section>
+
+<section class="screen" id="authoring">
+  <div class="page-head"><div><div class="crumb">Analyst Workflow / Rule Authoring</div><h1 class="page-title">Rule Authoring Workbench</h1><div class="page-sub">Work across multiple candidate rules without leaving the workbench.</div></div><div class="workbench-header-actions"><div class="gate-wrap"><span class="gate">✓</span><span><b>Author Approval</b><br><span class="muted small">Decision required</span></span></div><button class="amber-btn bypass-top" onclick="go('manual-entry')">⇥ Manual Bypass</button></div></div>
+  <div class="rule-queue" id="ruleQueue"><button class="rule-tab active" data-rule="FL-2025-014"><strong>FL-2025-014</strong><span>Florida · F-1120</span><span class="chip amber">Modified</span></button><button class="rule-tab" data-rule="FL-2025-015"><strong>FL-2025-015</strong><span>Florida · F-1120</span><span class="chip green">Added</span></button><button class="rule-tab" data-rule="CA-2025-022"><strong>CA-2025-022</strong><span>California · Form 540</span><span class="chip amber">Modified</span></button><button class="rule-tab" data-rule="NY-2025-031"><strong>NY-2025-031</strong><span>New York · IT-201</span><span class="chip green">Added</span></button><button class="rule-tab" data-rule="TX-2025-009"><strong>TX-2025-009</strong><span>Texas · TX-01</span><span class="chip red">Blocked</span></button><span class="chip slate queue-count">14 RULES IN QUEUE</span></div>
+  <div class="selected-rule-strip"><span class="label">CURRENT RULE</span><strong id="wbRuleId">FL-2025-014</strong><span class="chip amber" id="wbRuleStatus">Modified</span><span class="mono small muted" id="wbRuleMeta">Florida · F-1120 · v5</span></div>
+  <div class="workbench">
+    <div class="pane"><div class="pane-head"><h2 class="card-title">Source</h2><span class="chip slate" id="wbSourceVersion">v5 · Page 14</span></div><div class="pane-body"><div class="source-text" id="wbSource">Section 4.2 — Filing Status<br><br><span class="highlight">If taxable income exceeds $50,000 for a Single filer, apply the applicable state tax rate.</span><br><br>For purposes of this section, taxable income is the amount reported on the designated state return line.</div><div class="meta-grid" style="margin-top:24px"><div><span>Jurisdiction</span><b id="wbJurisdiction">Florida</b></div><div><span>Form</span><b id="wbForm">F-1120</b></div><div><span>Field</span><b id="wbField">TaxableIncome</b></div><div><span>XPath</span><b class="mono" id="wbXPath">/Return/State/FL/F1120/Line14</b></div><div><span>Source File</span><b class="mono" id="wbFile">Florida_Tax_Rules_2025.pdf</b></div><div><span>Version</span><b class="mono">v5</b></div></div></div></div>
+    <div class="pane"><div class="pane-head"><h2 class="card-title">Rule Logic</h2><span class="chip green" id="wbOrigin">AI-GENERATED</span></div><div class="pane-body"><div class="label">AI-Generated Rule <span class="chip green">Editable</span></div><textarea class="editor" id="wbRuleText">If Line 14 of Form F-1120 is greater than $50,000 and filing status is Single, then apply a 6.85% tax rate.</textarea><div class="label" style="margin:16px 0 7px">BRMS Rule Syntax</div><div class="code" id="wbCode"><span class="kw">RULE</span> FL_2025_014
+
+<span class="kw">IF</span>
+  Form = "F-1120"
+  <span class="kw">AND</span> TaxableIncome &gt; 50000
+  <span class="kw">AND</span> FilingStatus = "Single"
+
+<span class="kw">THEN</span>
+  TaxRate = 0.0685</div><div class="actions"><button class="primary" onclick="approveRule()">Approve Rule</button><button class="secondary" onclick="toast('New rule iteration generated')">Regenerate</button><button class="secondary" onclick="go('manual-entry')">Edit Manually</button><button class="danger" onclick="toast('Rule rejected and returned to authoring queue')">Reject</button></div><div class="small mono muted" id="wbIteration">ITERATION 1 OF 2 · GENERATED 31 AUG 2026 10:42</div><div style="margin-top:20px"><div class="label">Traceability</div><div class="trace" id="wbTrace"><span>Florida</span>→<span>F-1120</span>→<span>Line 14</span>→<span>TaxableIncome</span>→<span>/Return/State/FL/F1120/Line14</span></div></div></div></div>
+    <div class="pane"><div class="pane-head"><h2 class="card-title">Test</h2><span class="chip green" id="wbScenarioCount">84 SCENARIOS</span></div><div class="pane-body"><div class="test-list" id="wbTests"><div class="scenario"><div style="display:flex;justify-content:space-between"><b>Single filer · $75,000</b><span class="chip green">Pass</span></div><div class="small muted">Positive · Expected 6.85% · Actual 6.85%</div></div><div class="scenario"><div style="display:flex;justify-content:space-between"><b>Married filer · $75,000</b><span class="chip green">Pass</span></div><div class="small muted">Negative · Expected no rule match</div></div><div class="scenario"><div style="display:flex;justify-content:space-between"><b>Single filer · $50,000</b><span class="chip green">Pass</span></div><div class="small muted">Boundary · Expected no match</div></div><div class="scenario"><div style="display:flex;justify-content:space-between"><b>Single filer · $50,001</b><span class="chip green">Pass</span></div><div class="small muted">Boundary · Expected 6.85%</div></div><div class="scenario"><div style="display:flex;justify-content:space-between"><b>Missing filing status</b><span class="chip red">Fail</span></div><div class="small muted">Negative · Expected validation error</div></div></div><button class="primary" style="width:100%;margin-top:14px" onclick="runTests()">Run Tests</button><button class="secondary" style="width:100%;margin-top:8px" onclick="toast('Synthetic test data displayed below')">View Test Data</button><div class="approval"><div class="approval-head"><span class="gate">✓</span><h3>Human Approval Required</h3></div><p class="small">AI does not directly publish rules. Review source, generated logic, tests and provenance before approving.</p><div class="actions"><button class="primary" onclick="approveRule()">Approve</button><button class="danger" onclick="toast('Approval rejected')">Reject</button></div></div></div></div>
+  </div>
+  <div class="card card-pad timeline-card" style="margin-top:16px"><div class="label">Rule Version Timeline</div><div class="timeline"><div class="tl"><b>Iteration 1</b><span class="small muted">10:42 · Agent · Initial generation</span></div><div class="tl"><b>Iteration 2</b><span class="small muted">10:51 · Agent · XPath correction</span></div><div class="tl"><b>Analyst Edited</b><span class="small muted">11:08 · N. Sharma · Form reference aligned</span></div><div class="tl active"><b>Approved</b><span class="small muted">Pending · Human gate</span></div></div></div>
+</section>
+
+<section class="screen" id="manual-entry"><div class="page-head"><div><div class="crumb">Analyst Workflow / Manual Bypass</div><h1 class="page-title">Manual Rule Entry</h1><div class="page-sub">A controlled parallel path for analysts who need to author the rule manually.</div></div><button class="secondary" onclick="go('authoring')">← Return to Workbench</button></div><div class="manual-banner"><div><div class="label">MANUAL BYPASS MODE</div><h2 class="section-title" style="margin-top:4px">Analyst-authored rule</h2><div class="small muted">Manual entry does not bypass Test, QA Validation, Human Approval or Publication controls.</div></div><span class="chip amber">PARALLEL PATH</span></div><div class="manual-flow"><div class="manual-step active"><strong>1. Manual Entry</strong><span>Analyst authors</span></div><div class="manual-step"><strong>2. Test</strong><span>Scenario validation</span></div><div class="manual-step"><strong>3. QA Validation</strong><span>Quality gate</span></div><div class="manual-step"><strong>4. Human Approval</strong><span>Decision gate</span></div><div class="manual-step"><strong>5. Publish</strong><span>GoSystems</span></div></div><div class="grid two"><div class="card card-pad"><div class="label">RULE METADATA</div><h2 class="section-title" style="margin-top:5px">Manual Rule Context</h2><div class="meta-grid"><div><span>Rule ID</span><b class="mono">MAN-2025-001</b></div><div><span>Jurisdiction</span><b>Florida</b></div><div><span>Form</span><b>F-1120</b></div><div><span>Source File</span><b class="mono">Florida_Tax_Rules_2025.pdf</b></div><div><span>Source Version</span><b class="mono">v5</b></div><div><span>Provenance</span><b class="mono">Page 14 · Section 4.2</b></div></div><div class="label">SOURCE REFERENCE</div><div class="source-text" style="margin-top:8px">If taxable income exceeds $50,000 for a Single filer, apply the applicable state tax rate.</div></div><div class="card card-pad"><div class="label">RULE AUTHORING</div><h2 class="section-title" style="margin-top:5px">Enter BRMS Rule</h2><textarea class="editor" style="min-height:300px">RULE MAN_2025_001
+
+IF
+  Form = "F-1120"
+  AND TaxableIncome > 50000
+  AND FilingStatus = "Single"
+
+THEN
+  TaxRate = 0.0685</textarea><div class="small muted" style="margin-top:8px">Analyst-authored content will be versioned and added to the audit trail.</div><div class="actions" style="justify-content:flex-end"><button class="secondary" onclick="toast('Manual rule draft saved')">Save Draft</button><button class="primary" onclick="go('testing');toast('Manual rule sent to Test Rules')">Continue to Test →</button></div></div></div><div class="card card-pad" style="margin-top:16px"><div class="label">CONTROL REQUIREMENT</div><h2 class="section-title" style="margin-top:5px">No Gate Is Skipped</h2><div class="grid three" style="margin-top:14px"><div><b>Testing</b><div class="small muted">Positive, negative and boundary scenarios.</div></div><div><b>QA Validation</b><div class="small muted">Payload and regression checks remain mandatory.</div></div><div><b>Human Approval</b><div class="small muted">Analyst approval is required before publication.</div></div></div></div></section>
+<section class="screen" id="testing">
+  <div class="page-head"><div><div class="crumb">Analyst Workflow / Testing</div><h1 class="page-title">Test Rules</h1><div class="page-sub">Regression and scenario validation before publication.</div></div><div class="actions"><button class="secondary" onclick="toast('Test report exported')">Export Test Report</button><button class="primary" onclick="runTests()">Re-run Failed Tests</button></div></div>
+  <div class="test-summary"><span class="chip slate">84 Total</span><span class="chip green">76 Passed</span><span class="chip red">5 Failed</span><span class="chip amber">3 Skipped</span></div>
+  <div class="card card-pad"><div style="display:flex;justify-content:space-between"><div><h2 class="section-title">Regression Coverage</h2><div class="big" style="margin-top:2px">94%</div></div><span class="chip green">Within target</span></div><div class="progress" style="margin-top:12px"><div></div></div></div>
+  <div class="card card-pad" style="margin-top:16px"><h2 class="section-title">Test Results</h2><div class="table-wrap"><table><thead><tr><th>Rule ID</th><th>Jurisdiction</th><th>Scenario Type</th><th>Input Summary</th><th>Expected</th><th>Actual</th><th>Result</th><th>Run Date</th></tr></thead><tbody>
+  <tr class="expandable" onclick="toggleRow(this)"><td class="mono">FL-2025-014</td><td>Florida</td><td>Boundary</td><td>$50,000 / Single</td><td>No match</td><td>No match</td><td><span class="chip green">Pass</span></td><td>31 Aug 2026</td></tr><tr class="subrow"><td colspan="8"><b>Test detail:</b> Boundary condition correctly excludes taxable income equal to $50,000. <span class="mono">Input: TaxableIncome=50000, FilingStatus=Single</span></td></tr>
+  <tr class="expandable" onclick="toggleRow(this)"><td class="mono">TX-2025-009</td><td>Texas</td><td>Negative</td><td>Missing status</td><td>Validation error</td><td>Rule matched</td><td><span class="chip red">Fail</span></td><td>31 Aug 2026</td></tr><tr class="subrow"><td colspan="8"><b>Failure:</b> Expected validation error, actual rule match. The filing-status null guard is missing from the generated condition.</td></tr>
+  <tr><td class="mono">NY-2025-031</td><td>New York</td><td>Positive</td><td>$80,000 / Single</td><td>6.85%</td><td>6.85%</td><td><span class="chip green">Pass</span></td><td>30 Aug 2026</td></tr>
+  </tbody></table></div></div>
+</section>
+
+<section class="screen" id="publish">
+  <div class="page-head"><div><div class="crumb">Analyst Workflow / Publication</div><h1 class="page-title">Publish to GoSystems</h1><div class="page-sub">Only approved, QA-validated rules can enter the target system.</div></div><button class="primary" onclick="openModal()">Publish All Approved</button></div>
+  <div class="card card-pad"><div class="toolbar"><input placeholder="Search approved rules…"><select><option>All QA Status</option><option>Validated</option><option>Pending QA</option><option>Failed</option></select><button class="secondary" onclick="toast('XML payloads generated for validated rules')">Generate XML Payload</button></div><div class="table-wrap"><table><thead><tr><th>Rule ID</th><th>Jurisdiction</th><th>Form</th><th>Approved By</th><th>Approval Date</th><th>QA Status</th><th>Payload Status</th></tr></thead><tbody>
+  <tr><td class="mono">FL-2025-014</td><td>Florida</td><td>F-1120</td><td>N. Sharma</td><td>31 Aug 2026</td><td><span class="chip green">Validated</span></td><td><span class="chip green">Ready</span></td></tr>
+  <tr><td class="mono">NY-2025-031</td><td>New York</td><td>IT-201</td><td>A. Mehta</td><td>30 Aug 2026</td><td><span class="chip green">Validated</span></td><td><span class="chip green">Ready</span></td></tr>
+  <tr><td class="mono">CA-2025-022</td><td>California</td><td>540</td><td>R. Singh</td><td>30 Aug 2026</td><td><span class="chip amber">Pending QA</span></td><td><span class="chip slate">Held</span></td></tr>
+  </tbody></table></div></div>
+  <div class="grid two" style="margin-top:16px"><div class="card card-pad"><h2 class="section-title">Manual Bypass</h2><div class="bypass"><b>Parallel manual entry</b><p class="small muted">Manually entered rules follow the same Test → QA Validation → Human Approval → Publish pipeline.</p><textarea class="editor" style="min-height:120px" placeholder="Enter BRMS rule manually…"></textarea></div></div>
+  <div class="card card-pad"><div class="page-head" style="margin-bottom:10px"><h2 class="section-title">XML Preview</h2><span class="chip green">VALIDATED</span></div><div class="xml">&lt;<span class="tag">Rule</span> id="FL-2025-014"&gt;
+  &lt;<span class="tag">Form</span>&gt;F-1120&lt;/Form&gt;
+  &lt;<span class="tag">Condition</span>&gt;
+    TaxableIncome &amp;gt; 50000
+  &lt;/Condition&gt;
+  &lt;<span class="tag">Action</span>&gt;
+    TaxRate = 0.0685
+  &lt;/Action&gt;
+&lt;/Rule&gt;</div></div></div>
+</section>
+
+<section class="screen" id="audit">
+  <div class="page-head"><div><div class="crumb">Analyst Workflow / Audit</div><h1 class="page-title">Audit Log</h1><div class="page-sub">Complete evidence trail from source ingestion through publication.</div></div><button class="secondary" onclick="toast('Audit log export prepared: CSV + PDF')">Export Audit Log</button></div>
+  <div class="card card-pad"><div class="toolbar"><input placeholder="Search Rule ID / Actor / Source…"><select><option>Date Range</option><option>Last 7 days</option><option>Last 30 days</option></select><select><option>Jurisdiction</option><option>Florida</option><option>California</option></select><select><option>Event Type</option><option>Generated</option><option>Approved</option><option>Published</option></select></div><div class="table-wrap"><table><thead><tr><th>Timestamp</th><th>Event Type</th><th>Rule ID</th><th>Jurisdiction</th><th>Actor</th><th>Source File</th><th>Action Taken</th><th>Payload Delivered</th></tr></thead><tbody>
+  <tr class="expandable" onclick="toggleRow(this)"><td class="mono">31 Aug 11:08</td><td><span class="chip green">Approved</span></td><td class="mono">FL-2025-014</td><td>Florida</td><td>N. Sharma</td><td class="mono">Florida_Tax_Rules_2025.pdf</td><td>Human approval</td><td>Pending</td></tr><tr class="subrow"><td colspan="8"><b>Evidence:</b> Source v5 · Rule v2 · Agent action: generated XPath mapping · Analyst action: edited Form reference · Tests: 83/84 pass · Approval: approved by N. Sharma · Payload ID: pending publication</td></tr>
+  <tr class="expandable" onclick="toggleRow(this)"><td class="mono">30 Aug 16:42</td><td><span class="chip green">Published</span></td><td class="mono">NY-2025-031</td><td>New York</td><td>A. Mehta</td><td class="mono">NY_IT201_Rules.pdf</td><td>Payload delivered</td><td class="mono">GS-884201</td></tr><tr class="subrow"><td colspan="8"><b>Evidence:</b> Source v4 · Rule v3 · Agent action: XML generated · Analyst action: approved · Tests: 84/84 pass · Publication: 30 Aug 16:42 · Payload ID: GS-884201</td></tr>
+  <tr><td class="mono">29 Aug 09:18</td><td><span class="chip amber">Generated</span></td><td class="mono">CA-2025-022</td><td>California</td><td>BRVA Agent</td><td class="mono">California_Filing_Updates.docx</td><td>Rule iteration 2</td><td>—</td></tr>
+  </tbody></table></div></div>
+</section>
+
+<section class="screen" id="architecture">
+  <div class="page-head"><div><div class="crumb">System / Architecture</div><h1 class="page-title">System Architecture</h1><div class="page-sub">Technical view for architects, developers and demonstrations.</div></div><span class="chip slate">SYSTEM VIEW</span></div>
+  <div class="card card-pad"><div class="pipeline" style="grid-template-columns:repeat(7,1fr);align-items:center"><div class="stage done"><strong>SharePoint</strong><span class="count">Source</span></div><div style="text-align:center">→</div><div class="stage done"><strong>Ingestion</strong><span class="count">Classify</span></div><div style="text-align:center">→</div><div class="stage done"><strong>Delta</strong><span class="count">Compare</span></div><div style="text-align:center">→</div><div class="stage pending"><strong>Authoring</strong><span class="count">Generate</span></div></div><div style="text-align:center;padding:10px;font:12px 'IBM Plex Mono'">↓ HUMAN APPROVAL CHECKPOINT ↓</div><div class="pipeline" style="grid-template-columns:repeat(5,1fr)"><div class="stage done"><strong>Test Agent</strong><span class="count">Validate</span></div><div class="stage pending"><strong>Human Approval</strong><span class="count">Decision</span></div><div class="stage done"><strong>GoSystems</strong><span class="count">External target</span></div><div class="stage"><strong>Audit</strong><span class="count">Evidence</span></div><div class="stage"><strong>Monitoring</strong><span class="count">Telemetry</span></div></div></div>
+  <div class="grid two" style="margin-top:16px"><div class="card card-pad"><h2 class="section-title">Agent Responsibilities</h2><table><tr><td class="mono">INGESTION</td><td>Fetch, classify and version source documents.</td></tr><tr><td class="mono">DELTA</td><td>Identify additions, removals and modifications.</td></tr><tr><td class="mono">AUTHORING</td><td>Generate traceable rule logic and BRMS syntax.</td></tr><tr><td class="mono">TEST</td><td>Create and execute synthetic scenarios.</td></tr></table></div><div class="card card-pad"><h2 class="section-title">Data Flow</h2><div class="code">SOURCE DOCUMENT
+      ↓
+CLASSIFIED DOCUMENT + VERSION
+      ↓
+DELTA EVIDENCE
+      ↓
+CANDIDATE RULE
+      ↓
+TEST RESULTS
+      ↓
+HUMAN DECISION
+      ↓
+XML PAYLOAD → GOSYSTEMS
+      ↓
+AUDIT EVIDENCE</div></div></div>
+</section>
+
+<section class="screen" id="telemetry">
+  <div class="page-head"><div><div class="crumb">System / Agent Health</div><h1 class="page-title">Agent Health & Telemetry</h1><div class="page-sub mono">TECHNICAL MONITORING SURFACE · LIVE EXECUTION METRICS</div></div><span class="chip green">ALL SYSTEMS NOMINAL</span></div>
+  <div class="card card-pad"><table><thead><tr><th>Agent</th><th>Status</th><th>Avg. Processing</th><th>Success Rate</th><th>Queue Depth</th><th>Last Execution</th></tr></thead><tbody><tr><td class="mono">Ingestion Agent</td><td><span class="chip green">Healthy</span></td><td class="mono">1.2s</td><td class="mono">99.8%</td><td>2</td><td class="mono">13:09:44</td></tr><tr><td class="mono">Delta Agent</td><td><span class="chip green">Healthy</span></td><td class="mono">3.4s</td><td class="mono">98.9%</td><td>7</td><td class="mono">13:09:41</td></tr><tr><td class="mono">Authoring Agent</td><td><span class="chip green">Healthy</span></td><td class="mono">5.8s</td><td class="mono">97.6%</td><td>14</td><td class="mono">13:09:35</td></tr><tr><td class="mono">Test Agent</td><td><span class="chip amber">Warning</span></td><td class="mono">8.1s</td><td class="mono">94.2%</td><td>21</td><td class="mono">13:08:57</td></tr></tbody></table></div>
+  <div class="grid kpis" style="margin-top:16px"><div class="card kpi green"><div class="label">API Status</div><div class="big">99.99%</div></div><div class="card kpi green"><div class="label">Success Rate</div><div class="big">97.8%</div></div><div class="card kpi amber"><div class="label">Failed Executions</div><div class="big">5</div></div><div class="card kpi amber"><div class="label">Queue Depth</div><div class="big">44</div></div></div>
+</section>
+
+<section class="screen" id="configuration">
+  <div class="page-head"><div><div class="crumb">System / Configuration</div><h1 class="page-title">Configuration</h1><div class="page-sub">Controlled settings for the BRVA operating environment.</div></div></div>
+  <div class="grid two"><div class="card card-pad"><h2 class="section-title">Workflow Controls</h2><div class="meta-grid"><div><span>Human approval</span><b>Required before publish</b></div><div><span>Regression threshold</span><b class="mono">90%</b></div><div><span>Auto-publish</span><b>Disabled</b></div><div><span>Audit retention</span><b>7 years</b></div></div></div><div class="card card-pad"><h2 class="section-title">Connected Systems</h2><table><tr><td class="mono">SHAREPOINT</td><td><span class="chip green">Connected</span></td></tr><tr><td class="mono">GOSYSTEMS</td><td><span class="chip green">Connected</span></td></tr><tr><td class="mono">BRMS</td><td><span class="chip green">Connected</span></td></tr></table></div></div>
+</section>
+</div>
+</main>
+</div>
+
+<div class="flow-callouts" id="flowOverlay" style="display:none">
+  <div class="flow-box"><h4>1 · Ingest source files</h4><p>Bring current tax documents into a versioned evidence set.</p></div>
+  <div class="flow-box"><h4>2 · Detect changes</h4><p>Compare current and previous versions to isolate actionable deltas.</p></div>
+  <div class="flow-box"><h4>3 · Generate rule logic</h4><p>Author traceable candidate rules grounded in source clauses.</p></div>
+  <div class="flow-box"><h4>4 · Validate through tests</h4><p>Run positive, negative and boundary scenarios.</p></div>
+  <div class="flow-box"><h4>5 · Human review</h4><p>Analysts approve or reject before any publication.</p></div>
+  <div class="flow-box"><h4>6 · Publish & audit</h4><p>Deliver approved payloads and preserve the complete evidence trail.</p><button class="secondary" onclick="toggleFlow()">Close Guide</button></div>
+</div>
+
+<div class="modal-backdrop" id="modal"><div class="modal"><div class="label">PUBLICATION GATE</div><h2>Confirm Publication</h2><p class="muted">You are about to publish <b>2 validated rules</b> to GoSystems.</p><div class="meta-grid"><div><span>Rules</span><b>2</b></div><div><span>Jurisdictions</span><b>Florida, New York</b></div><div><span>QA Status</span><b>Validated</b></div><div><span>Approval</span><b>Human approved</b></div><div><span>Target System</span><b>GoSystems</b></div><div><span>Payloads</span><b>Ready</b></div></div><label style="display:flex;gap:9px;align-items:flex-start;margin-top:14px"><input type="checkbox" id="confirmCheck"> <span>I confirm that these rules have been reviewed and are ready for publication.</span></label><div class="modal-actions"><button class="secondary" onclick="closeModal()">Cancel</button><button class="primary" onclick="publishConfirm()">Publish to GoSystems</button></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const screens=[...document.querySelectorAll('.screen')];
+function go(id){
+  screens.forEach(s=>s.classList.toggle('active',s.id===id));
+  document.querySelectorAll('.nav-item[data-screen]').forEach(n=>n.classList.toggle('active',n.dataset.screen===id));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('.nav-item[data-screen]').forEach(n=>n.addEventListener('click',()=>go(n.dataset.screen)));
+document.getElementById('collapse').onclick=()=>document.getElementById('sidebar').classList.toggle('collapsed');
+document.getElementById('systemToggle').onclick=()=>document.getElementById('systemMenu').classList.toggle('open');
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500)}
+function toggleRow(row){const next=row.nextElementSibling;if(next)next.classList.toggle('open')}
+document.querySelectorAll('.file-row').forEach(row=>row.onclick=()=>{document.getElementById('drawerFile').textContent=row.dataset.file;toast('Source selected: '+row.dataset.file)});
+document.getElementById('fileSearch').addEventListener('input',e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('.file-row').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'':'none')});
+function runTests(){toast('Test execution started · synthetic scenarios running');setTimeout(()=>toast('Tests complete · 83 passed · 1 failed'),1200)}
+function approveRule(){toast('Rule approved · moved to QA / Publish queue')}
+function toggleBypass(){const b=document.getElementById('bypassToggle');b.classList.toggle('on');toast(b.classList.contains('on')?'Manual bypass enabled':'AI authoring restored')}
+function openModal(){document.getElementById('modal').classList.add('open')}
+function closeModal(){document.getElementById('modal').classList.remove('open')}
+function publishConfirm(){if(!document.getElementById('confirmCheck').checked){toast('Confirmation checkbox is required');return}closeModal();toast('2 rules published to GoSystems · audit events recorded')}
+function toggleFlow(){const o=document.getElementById('flowOverlay');o.style.display=o.style.display==='none'?'block':'none'}
+const ruleContexts={
+  "FL-2025-014":{jurisdiction:"Florida",form:"F-1120",field:"TaxableIncome",xpath:"/Return/State/FL/F1120/Line14",file:"Florida_Tax_Rules_2025.pdf",version:"v5",page:"Page 14",status:"Modified",statusClass:"amber",rule:"If Line 14 of Form F-1120 is greater than $50,000 and filing status is Single, then apply a 6.85% tax rate.",rate:"0.0685",line:"Line 14"},
+  "FL-2025-015":{jurisdiction:"Florida",form:"F-1120",field:"FilingStatus",xpath:"/Return/State/FL/F1120/Status",file:"Florida_Tax_Rules_2025.pdf",version:"v5",page:"Page 16",status:"Added",statusClass:"green",rule:"If filing status is Married and taxable income exceeds $60,000, apply the applicable state tax rate.",rate:"0.072",line:"Line 16"},
+  "CA-2025-022":{jurisdiction:"California",form:"Form 540",field:"TaxableIncome",xpath:"/Return/State/CA/F540/Line19",file:"California_Filing_Updates.docx",version:"v3",page:"Page 8",status:"Modified",statusClass:"amber",rule:"If taxable income exceeds $100,000 for a Single filer, apply the updated California tax rate.",rate:"0.093",line:"Line 19"},
+  "NY-2025-031":{jurisdiction:"New York",form:"IT-201",field:"TaxableIncome",xpath:"/Return/State/NY/IT201/Line37",file:"NY_IT201_Rules.pdf",version:"v4",page:"Page 22",status:"Added",statusClass:"green",rule:"If New York taxable income exceeds $80,000, apply the applicable resident tax rate.",rate:"0.0685",line:"Line 37"},
+  "TX-2025-009":{jurisdiction:"Texas",form:"TX-01",field:"TaxableIncome",xpath:"/Return/State/TX/TX01/Line12",file:"Texas_Income_Tax.xlsx",version:"v8",page:"Sheet 3",status:"Blocked",statusClass:"red",rule:"Candidate rule blocked pending source clarification for taxable income treatment.",rate:"—",line:"Line 12"}
+};
+function selectWorkbenchRule(id){const r=ruleContexts[id]||ruleContexts["FL-2025-014"];document.querySelectorAll(".rule-tab").forEach(t=>t.classList.toggle("active",t.dataset.rule===id));document.getElementById("wbRuleId").textContent=id;document.getElementById("wbRuleStatus").textContent=r.status;document.getElementById("wbRuleStatus").className="chip "+r.statusClass;document.getElementById("wbRuleMeta").textContent=`${r.jurisdiction} · ${r.form} · ${r.version}`;document.getElementById("wbJurisdiction").textContent=r.jurisdiction;document.getElementById("wbForm").textContent=r.form;document.getElementById("wbField").textContent=r.field;document.getElementById("wbXPath").textContent=r.xpath;document.getElementById("wbFile").textContent=r.file;document.getElementById("wbSourceVersion").textContent=`${r.version} · ${r.page}`;document.getElementById("wbRuleText").value=r.rule;document.getElementById("wbCode").innerHTML=`<span class="kw">RULE</span> ${id.replaceAll("-","_")}\n\n<span class="kw">IF</span>\n  Form = "${r.form}"\n  <span class="kw">AND</span> ${r.field} > 50000\n  <span class="kw">AND</span> FilingStatus = "Single"\n\n<span class="kw">THEN</span>\n  TaxRate = ${r.rate}`;document.getElementById("wbTrace").innerHTML=`<span>${r.jurisdiction}</span>→<span>${r.form}</span>→<span>${r.line}</span>→<span>${r.field}</span>→<span>${r.xpath}</span>`;document.getElementById("wbIteration").textContent=`ITERATION ${id==="FL-2025-014"?"1 OF 2":"1 OF 1"} · GENERATED 31 AUG 2026 10:42`;toast(id+" selected · workbench context updated");}
+document.querySelectorAll(".rule-tab").forEach(tab=>tab.addEventListener("click",()=>selectWorkbenchRule(tab.dataset.rule)));
+
+document.getElementById('flowGuide').onclick=toggleFlow;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();document.getElementById('flowOverlay').style.display='none'}});
+</script>
+</body>
+</html>
